@@ -1,0 +1,118 @@
+# Desk bot
+
+A small desk pet for the ESP8266: two animated eyes on an OLED screen that
+blink, look around and change mood on their own. You can also pick its mood
+from your phone, and at night it gets sleepy.
+
+Inspired by [Nico-DeskBuddy](https://github.com/gokulraj381/Nico-DeskBuddy),
+rebuilt for the ESP8266 boards I already had.
+
+## Quick path
+
+1. Wire the screen to the board (4 wires, see [Wiring](#wiring)).
+2. Install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html)
+   and flash:
+
+   ```bash
+   pio run -t upload
+   ```
+
+3. On your phone, join the WiFi network `DeskBot-Setup` and enter your home
+   WiFi details on the page that opens (or go to `192.168.4.1`).
+4. The screen shows the bot's address for a few seconds. Open it in a browser
+   and tap a mood.
+
+No WiFi? After 3 minutes the bot gives up waiting and runs the eyes offline.
+
+## Hardware
+
+| Part | Notes |
+|------|-------|
+| ESP8266 board | NodeMCU v2 (ESP-12F) or Wemos D1 mini |
+| OLED screen | 0.96" SSD1306, 128x64, I2C |
+| 4 jumper wires | Female to female |
+| Micro-USB cable | Must carry data, not only power |
+
+## Wiring
+
+The pin labels are the same on both boards.
+
+| OLED pin | Board pin | Purpose |
+|----------|-----------|---------|
+| GND | GND | Ground |
+| VCC | 3V3 | Power. Use 3V3, not 5V/VIN |
+| SCL | D1 (GPIO5) | I2C clock |
+| SDA | D2 (GPIO4) | I2C data |
+
+## What it does
+
+| Behaviour | Detail |
+|-----------|--------|
+| Moods | Neutral, happy, angry, sleepy, surprised, love |
+| Idle life | Blinks, double blinks, winks and glances around at random |
+| Phone control | A mood picked on the web page is held for 20 seconds |
+| Day and night | From 23:00 to 07:00 it rests with sleepy eyes |
+
+The time comes from the internet (NTP). The timezone and the night hours are
+constants in [`src/day_clock.h`](src/day_clock.h); the default is mainland
+Spain.
+
+## Flashing
+
+| Board | Command |
+|-------|---------|
+| NodeMCU v2 (default) | `pio run -t upload` |
+| Wemos D1 mini | `pio run -e d1_mini -t upload` |
+
+Read the serial log with `pio device monitor`. On boot it prints whether the
+screen was found, which is the first thing to check if the screen stays black.
+
+<details>
+<summary>Flashing from WSL2</summary>
+
+WSL2 does not see USB devices by default. With
+[usbipd-win](https://github.com/dorssel/usbipd-win) installed on Windows:
+
+```powershell
+usbipd list                    # find the board's BUSID (CP2102 or CH340)
+usbipd bind --busid <BUSID>    # once, in an administrator PowerShell
+usbipd attach --wsl --busid <BUSID>
+```
+
+The board then shows up in WSL as `/dev/ttyUSB0`. Run the `attach` line again
+every time you replug it.
+
+</details>
+
+## Web API
+
+The control page uses these endpoints, served on port 80. There is no
+authentication: anyone on the same WiFi network can change the mood.
+
+| Request | Result |
+|---------|--------|
+| `GET /` | Control page |
+| `GET /state` | `{"mood":"happy"}` |
+| `POST /mood` with form field `name` | Sets the mood; `400` if the name is unknown |
+
+```bash
+curl -X POST -d "name=love" http://deskbot.local/mood
+```
+
+## Project layout
+
+| File | Role |
+|------|------|
+| `src/main.cpp` | Screen and WiFi start-up, frame loop |
+| `src/eyes.*` | Eye animation. `eyes::showMood()` is the entry point for anything that wants to trigger a mood |
+| `src/web_control.*` | HTTP server and control page |
+| `src/day_clock.*` | Internet time, day or night |
+
+WiFi credentials are never in the code. They are typed on the setup page and
+stored on the chip.
+
+## Roadmap
+
+- [ ] Touch sensor (TTP223) so it reacts to being petted
+- [ ] Battery power from an 18650 cell with a charging module
+- [ ] 3D printed body
