@@ -61,6 +61,7 @@ Eased eyeHeight[2] = {{BLINK_H, EYE_H, 0.5f}, {BLINK_H, EYE_H, 0.5f}};
 
 Mood mood = Mood::Neutral;
 Mood pendingMood = Mood::Neutral; // applied while the eyes are shut
+Mood restingMood = Mood::Neutral;
 uint8_t blinkingEyes = 0;
 uint32_t blinkEndsAt = 0;
 uint32_t nextBlinkAt = 0;
@@ -128,6 +129,14 @@ void render(uint32_t now) {
   display->display();
 }
 
+Mood randomMoodOtherThan(Mood excluded) {
+  Mood candidate;
+  do {
+    candidate = static_cast<Mood>(random(MOOD_COUNT));
+  } while (candidate == excluded);
+  return candidate;
+}
+
 void updateBehaviour(uint32_t now) {
   if (now >= nextBlinkAt) {
     const bool wink = mood == Mood::Neutral && random(10) == 0;
@@ -137,12 +146,12 @@ void updateBehaviour(uint32_t now) {
   }
 
   if (now >= nextMoodAt) {
-    // Neutral is the resting mood; the others are short visits. The switch
-    // happens behind a blink so the shape never pops on screen.
-    const bool wasNeutral = mood == Mood::Neutral;
-    pendingMood = wasNeutral ? static_cast<Mood>(random(1, MOOD_COUNT)) : Mood::Neutral;
+    // The eyes stay in the resting mood; the others are short visits. The
+    // switch happens behind a blink so the shape never pops on screen.
+    const bool wasResting = mood == restingMood;
+    pendingMood = wasResting ? randomMoodOtherThan(restingMood) : restingMood;
     startBlink(now, BOTH_EYES);
-    nextMoodAt = now + (wasNeutral ? random(3000, 6000) : random(8000, 15000));
+    nextMoodAt = now + (wasResting ? random(3000, 6000) : random(8000, 15000));
   }
   if (pendingMood != mood && eyesShut()) mood = pendingMood;
 
@@ -188,6 +197,8 @@ void showMood(Mood requested, uint32_t now, uint32_t holdMs) {
   startBlink(now, BOTH_EYES);
   nextMoodAt = now + holdMs;
 }
+
+void setRestingMood(Mood m) { restingMood = m; }
 
 Mood currentMood() { return pendingMood; }
 

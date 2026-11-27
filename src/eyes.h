@@ -23,6 +23,10 @@ void update(uint32_t now);
 // choosing moods on their own.
 void showMood(Mood mood, uint32_t now, uint32_t holdMs);
 
+// Sets the mood the eyes rest in between short visits to the others
+// (Neutral by default). Takes effect at the next mood change.
+void setRestingMood(Mood mood);
+
 Mood currentMood();
 
 // Lowercase names ("happy", "angry"...) used by the web API.

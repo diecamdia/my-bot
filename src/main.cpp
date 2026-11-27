@@ -14,6 +14,7 @@
 #include <ESP8266WiFi.h>
 #include <WiFiManager.h>
 
+#include "day_clock.h"
 #include "eyes.h"
 #include "web_control.h"
 
@@ -83,6 +84,7 @@ void setup() {
   online = connectWiFi();
   if (online) {
     web_control::begin();
+    day_clock::begin();
     const String ip = WiFi.localIP().toString();
     Serial.println("Web control at http://" + ip);
     showMessage(String(F("Control me from:\n\nhttp://")) + ip + F("\n\nhttp://") +
@@ -104,5 +106,14 @@ void loop() {
   if (now - lastFrameAt < FRAME_MS) return;
   lastFrameAt = now;
 
+  static bool timeAnnounced = false;
+  if (!timeAnnounced && day_clock::isSynced()) {
+    timeAnnounced = true;
+    Serial.println("Time synced: " + day_clock::timeText() +
+                   (day_clock::isNight() ? " (night)" : " (day)"));
+  }
+
+  // At night the bot rests with sleepy eyes instead of wide open ones.
+  eyes::setRestingMood(day_clock::isNight() ? eyes::Mood::Sleepy : eyes::Mood::Neutral);
   eyes::update(now);
 }
