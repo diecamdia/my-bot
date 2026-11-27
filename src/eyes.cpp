@@ -62,6 +62,7 @@ Eased eyeHeight[2] = {{BLINK_H, EYE_H, 0.5f}, {BLINK_H, EYE_H, 0.5f}};
 Mood mood = Mood::Neutral;
 Mood pendingMood = Mood::Neutral; // applied while the eyes are shut
 Mood restingMood = Mood::Neutral;
+bool forcedShut = false;
 uint8_t blinkingEyes = 0;
 uint32_t blinkEndsAt = 0;
 uint32_t nextBlinkAt = 0;
@@ -159,7 +160,7 @@ void updateBehaviour(uint32_t now) {
   const bool blinking = now < blinkEndsAt;
   eyeWidth.target = style.width;
   for (int i = 0; i < 2; i++) {
-    const bool thisEyeBlinks = blinking && (blinkingEyes & (1 << i));
+    const bool thisEyeBlinks = forcedShut || (blinking && (blinkingEyes & (1 << i)));
     eyeHeight[i].target = thisEyeBlinks ? BLINK_H : style.height;
   }
 
@@ -199,6 +200,8 @@ void showMood(Mood requested, uint32_t now, uint32_t holdMs) {
 }
 
 void setRestingMood(Mood m) { restingMood = m; }
+
+void setShut(bool shut) { forcedShut = shut; }
 
 Mood currentMood() { return pendingMood; }
 

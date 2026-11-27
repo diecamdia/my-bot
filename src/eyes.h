@@ -27,6 +27,10 @@ void showMood(Mood mood, uint32_t now, uint32_t holdMs);
 // (Neutral by default). Takes effect at the next mood change.
 void setRestingMood(Mood mood);
 
+// Keeps both eyes closed while `shut` is true, e.g. before handing the
+// screen to something else. Releasing it makes the eyes open again.
+void setShut(bool shut);
+
 Mood currentMood();
 
 // Lowercase names ("happy", "angry"...) used by the web API.

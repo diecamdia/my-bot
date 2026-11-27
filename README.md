@@ -52,10 +52,16 @@ The pin labels are the same on both boards.
 | Idle life | Blinks, double blinks, winks and glances around at random |
 | Phone control | A mood picked on the web page is held for 20 seconds |
 | Day and night | From 23:00 to 07:00 it rests with sleepy eyes |
+| Time and weather | Every minute or so it closes its eyes and shows the time, temperature and weather for 5 seconds |
 
 The time comes from the internet (NTP). The timezone and the night hours are
 constants in [`src/day_clock.h`](src/day_clock.h); the default is mainland
 Spain.
+
+The weather comes from [Open-Meteo](https://open-meteo.com), which needs no
+account. To set your location, copy `include/local_config.example.h` to
+`include/local_config.h` and edit the coordinates. That file is ignored by
+git; without it the bot shows the weather in Madrid.
 
 ## Flashing
 
@@ -107,6 +113,9 @@ curl -X POST -d "name=love" http://deskbot.local/mood
 | `src/eyes.*` | Eye animation. `eyes::showMood()` is the entry point for anything that wants to trigger a mood |
 | `src/web_control.*` | HTTP server and control page |
 | `src/day_clock.*` | Internet time, day or night |
+| `src/weather.*` | Current weather download |
+| `src/info_screen.*` | Time and weather screen |
+| `include/local_config.example.h` | Template for your own location |
 
 WiFi credentials are never in the code. They are typed on the setup page and
 stored on the chip.
