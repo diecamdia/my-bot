@@ -8,6 +8,8 @@
 #include <Arduino.h>
 #include <Adafruit_SSD1306.h>
 
+#include "info_screen.h"
+
 namespace scenes {
 
 // `online` tells whether WiFi is up; without it the clock and weather are
@@ -20,5 +22,10 @@ void update(uint32_t now);
 // Show one screen right away, e.g. from the web page or a touch sensor.
 void showClock();
 void showWeather();
+
+// Shows a notice for a few seconds, then the eyes react to it: happy after
+// Done, surprised after Attention. Characters the screen cannot draw are
+// dropped and long texts are cut.
+void showNotice(info_screen::NoticeKind kind, const String& text);
 
 } // namespace scenes

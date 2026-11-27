@@ -105,9 +105,50 @@ authentication: anyone on the same WiFi network can change the mood.
 | `GET /state` | `{"mood":"happy"}` |
 | `POST /mood` with form field `name` | Sets the mood; `400` if the name is unknown |
 | `POST /show` with form field `name` | Shows `clock` or `weather`; `400` for anything else |
+| `POST /notify` with form fields `text` and optional `kind` | Shows a notice for 6 seconds. `kind` is `done` (default, check mark, then happy eyes) or `attention` (exclamation mark, then surprised eyes) |
+
+Notices show up to 42 characters on two lines. The screen font is ASCII
+only, so accented letters are dropped.
 
 ```bash
 curl -X POST -d "name=love" http://deskbot.local/mood
+```
+
+## Notifications from your computer
+
+[`scripts/notify-bot.sh`](scripts/notify-bot.sh) sends a notice to the bot:
+
+```bash
+scripts/notify-bot.sh done "Build finished"
+```
+
+It looks for the bot at `$DESKBOT_HOST`, then at the address in
+`~/.config/deskbot/host`, then at `deskbot.local`. It never fails and gives up
+after two seconds, so a bot that is switched off does not slow anything down.
+
+### Claude Code
+
+To have the bot tell you when [Claude Code](https://claude.com/claude-code)
+finishes a turn or needs you, add these hooks to `~/.claude/settings.json`,
+with the path to your copy of the script:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "matcher": "", "hooks": [
+        { "type": "command", "async": true, "timeout": 5,
+          "command": "/path/to/scripts/notify-bot.sh done \"Tarea terminada\"" }
+      ] }
+    ],
+    "Notification": [
+      { "matcher": "", "hooks": [
+        { "type": "command", "async": true, "timeout": 5,
+          "command": "/path/to/scripts/notify-bot.sh attention \"Claude te necesita\"" }
+      ] }
+    ]
+  }
+}
 ```
 
 ## Project layout

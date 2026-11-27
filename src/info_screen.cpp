@@ -123,6 +123,40 @@ void drawClock(Adafruit_SSD1306& display, const String& timeText) {
   display.display();
 }
 
+void drawNotice(Adafruit_SSD1306& display, NoticeKind kind, const String& text) {
+  const int cx = SCREEN_W / 2;
+  const int cy = 17;
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextWrap(false);
+
+  // White badge with the symbol carved out in black.
+  display.fillCircle(cx, cy, 14, SSD1306_WHITE);
+  if (kind == NoticeKind::Done) {
+    for (int thickness = 0; thickness < 3; thickness++) {
+      display.drawLine(cx - 7, cy + thickness, cx - 2, cy + 5 + thickness, SSD1306_BLACK);
+      display.drawLine(cx - 2, cy + 5 + thickness, cx + 7, cy - 5 + thickness, SSD1306_BLACK);
+    }
+  } else {
+    display.fillRoundRect(cx - 2, cy - 9, 4, 12, 1, SSD1306_BLACK);
+    display.fillCircle(cx, cy + 8, 2, SSD1306_BLACK);
+  }
+
+  if ((int)text.length() <= NOTICE_LINE_CHARS) {
+    printCentred(display, text, 0, SCREEN_W, 44, 1);
+  } else {
+    // Break at the last space that fits; with none, cut the word.
+    int split = text.lastIndexOf(' ', NOTICE_LINE_CHARS);
+    const bool atSpace = split > 0;
+    if (!atSpace) split = NOTICE_LINE_CHARS;
+    const String second = text.substring(atSpace ? split + 1 : split);
+    printCentred(display, text.substring(0, split), 0, SCREEN_W, 40, 1);
+    printCentred(display, second.substring(0, NOTICE_LINE_CHARS), 0, SCREEN_W, 52, 1);
+  }
+  display.display();
+}
+
 void drawMessage(Adafruit_SSD1306& display, const String& text) {
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);

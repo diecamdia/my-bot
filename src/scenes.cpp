@@ -9,16 +9,18 @@ namespace scenes {
 
 namespace {
 
-enum class Scene { Eyes, ClosingEyes, Clock, Weather };
+enum class Scene { Eyes, ClosingEyes, Clock, Weather, Notice };
 
 // What to show once the eyes have closed.
-enum class Plan { ClockThenWeather, ClockOnly, WeatherOnly };
+enum class Plan { ClockThenWeather, ClockOnly, WeatherOnly, Notice };
 
 const uint32_t FIRST_TOUR_AFTER_MS = 15000;
 const uint32_t EYES_CLOSE_MS = 300;
 const uint32_t CLOCK_SHOWN_MS = 3500;
 const uint32_t WEATHER_SHOWN_MS = 4500;
 const uint32_t MESSAGE_SHOWN_MS = 2000;
+const uint32_t NOTICE_SHOWN_MS = 6000;
+const uint32_t NOTICE_REACTION_MS = 6000;
 
 Adafruit_SSD1306* display = nullptr;
 bool online = false;
@@ -27,6 +29,8 @@ Plan plan = Plan::ClockThenWeather;
 bool planRequested = false; // set by showClock()/showWeather(), handled in update()
 uint32_t sceneEndsAt = 0;
 uint32_t nextTourAt = 0;
+info_screen::NoticeKind noticeKind = info_screen::NoticeKind::Done;
+String noticeText;
 
 // Blocks for up to a few seconds. Only called while the screen is static
 // or the eyes are shut, so no animation freezes half way.
@@ -61,8 +65,16 @@ void enterWeather() {
   }
 }
 
+void enterNotice() {
+  info_screen::drawNotice(*display, noticeKind, noticeText);
+  scene = Scene::Notice;
+  sceneEndsAt = millis() + NOTICE_SHOWN_MS;
+}
+
 void enterFirstScreen() {
-  if (plan == Plan::WeatherOnly) {
+  if (plan == Plan::Notice) {
+    enterNotice();
+  } else if (plan == Plan::WeatherOnly) {
     enterWeather();
   } else {
     enterClock();
@@ -124,6 +136,15 @@ void update(uint32_t now) {
     case Scene::Weather:
       if (now >= sceneEndsAt) backToEyes(now);
       break;
+
+    case Scene::Notice:
+      if (now >= sceneEndsAt) {
+        backToEyes(now);
+        const bool done = noticeKind == info_screen::NoticeKind::Done;
+        eyes::showMood(done ? eyes::Mood::Happy : eyes::Mood::Surprised, now,
+                       NOTICE_REACTION_MS);
+      }
+      break;
   }
 
   if (scene == Scene::Eyes || scene == Scene::ClosingEyes) eyes::update(now);
@@ -136,6 +157,18 @@ void showClock() {
 
 void showWeather() {
   plan = Plan::WeatherOnly;
+  planRequested = true;
+}
+
+void showNotice(info_screen::NoticeKind kind, const String& text) {
+  noticeKind = kind;
+  noticeText = "";
+  for (size_t i = 0; i < text.length(); i++) {
+    if ((int)noticeText.length() >= info_screen::NOTICE_MAX_CHARS) break;
+    const char c = text[i];
+    if (c >= ' ' && c <= '~') noticeText += c; // the screen font is ASCII only
+  }
+  plan = Plan::Notice;
   planRequested = true;
 }
 

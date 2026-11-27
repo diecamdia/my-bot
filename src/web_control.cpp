@@ -123,6 +123,20 @@ void handleShow() {
   server.send(200, F("application/json"), F("{\"ok\":true}"));
 }
 
+void handleNotify() {
+  const String text = server.arg("text");
+  const String kind = server.hasArg("kind") ? server.arg("kind") : String(F("done"));
+  if (text.isEmpty() || (kind != "done" && kind != "attention")) {
+    server.send(400, F("application/json"),
+                F("{\"error\":\"need text, and kind done or attention\"}"));
+    return;
+  }
+  scenes::showNotice(kind == "done" ? info_screen::NoticeKind::Done
+                                    : info_screen::NoticeKind::Attention,
+                     text);
+  server.send(200, F("application/json"), F("{\"ok\":true}"));
+}
+
 } // namespace
 
 void begin() {
@@ -130,6 +144,7 @@ void begin() {
   server.on("/state", HTTP_GET, sendState);
   server.on("/mood", HTTP_POST, handleSetMood);
   server.on("/show", HTTP_POST, handleShow);
+  server.on("/notify", HTTP_POST, handleNotify);
   server.onNotFound([] { server.send(404, F("text/plain"), F("Not found")); });
   server.begin();
 
