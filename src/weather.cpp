@@ -22,7 +22,7 @@ const uint32_t REFRESH_EVERY_MS = 15UL * 60 * 1000;
 const uint32_t RETRY_AFTER_MS = 60UL * 1000;
 const uint16_t HTTP_TIMEOUT_MS = 3000;
 
-Report report{false, 0, 0};
+Report report{false, 0, 0, true};
 uint32_t fetchedAt = 0;
 uint32_t lastAttemptAt = 0;
 bool attempted = false;
@@ -32,7 +32,7 @@ String requestUrl() {
   url += String(WEATHER_LATITUDE, 4);
   url += F("&longitude=");
   url += String(WEATHER_LONGITUDE, 4);
-  url += F("&current=temperature_2m,weather_code");
+  url += F("&current=temperature_2m,weather_code,is_day");
   return url;
 }
 
@@ -67,26 +67,40 @@ bool refresh(uint32_t now) {
   report.valid = true;
   report.temperatureC = current["temperature_2m"].as<float>();
   report.code = current["weather_code"].as<int>();
+  report.isDay = current["is_day"] | 1; // assume day if the field is missing
   fetchedAt = now;
   return true;
 }
 
 const Report& latest() { return report; }
 
-// WMO weather interpretation codes, as documented by Open-Meteo.
+// WMO weather interpretation codes, as documented by Open-Meteo. The texts
+// are shown on the bot's screen, in Spanish. Keep them to 21 characters (one
+// line of the screen) and plain ASCII.
 const char* description(int code) {
-  if (code == 0) return "Clear";
-  if (code == 1) return "Mostly clear";
-  if (code == 2) return "Partly cloudy";
-  if (code == 3) return "Overcast";
-  if (code == 45 || code == 48) return "Fog";
-  if (code >= 51 && code <= 57) return "Drizzle";
-  if (code >= 61 && code <= 67) return "Rain";
-  if (code >= 71 && code <= 77) return "Snow";
-  if (code >= 80 && code <= 82) return "Showers";
-  if (code == 85 || code == 86) return "Snow showers";
-  if (code >= 95 && code <= 99) return "Thunderstorm";
-  return "Unknown";
+  if (code == 0) return "Despejado";
+  if (code == 1) return "Poco nuboso";
+  if (code == 2) return "Parcialmente nublado";
+  if (code == 3) return "Nublado";
+  if (code == 45 || code == 48) return "Niebla";
+  if (code >= 51 && code <= 57) return "Llovizna";
+  if (code >= 61 && code <= 67) return "Lluvia";
+  if (code >= 71 && code <= 77) return "Nieve";
+  if (code >= 80 && code <= 82) return "Chubascos";
+  if (code == 85 || code == 86) return "Chubascos de nieve";
+  if (code >= 95 && code <= 99) return "Tormenta";
+  return "Desconocido";
+}
+
+Sky sky(int code) {
+  if (code == 0 || code == 1) return Sky::Clear;
+  if (code == 2) return Sky::PartlyCloudy;
+  if (code == 3) return Sky::Cloudy;
+  if (code == 45 || code == 48) return Sky::Fog;
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return Sky::Rain;
+  if ((code >= 71 && code <= 77) || code == 85 || code == 86) return Sky::Snow;
+  if (code >= 95 && code <= 99) return Sky::Storm;
+  return Sky::Unknown;
 }
 
 } // namespace weather

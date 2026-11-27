@@ -50,9 +50,13 @@ The pin labels are the same on both boards.
 |-----------|--------|
 | Moods | Neutral, happy, angry, sleepy, surprised, love |
 | Idle life | Blinks, double blinks, winks and glances around at random |
-| Phone control | A mood picked on the web page is held for 20 seconds |
+| Phone control | Pick a mood (held for 20 seconds) or show the time or the weather right away |
 | Day and night | From 23:00 to 07:00 it rests with sleepy eyes |
-| Time and weather | Every minute or so it closes its eyes and shows the time, temperature and weather for 5 seconds |
+| Time and weather | Every minute or so it closes its eyes and shows the clock, then a drawing of the sky with the temperature |
+
+The weather drawing follows the sky: sun or moon, clouds, fog, rain, snow or
+storm. Its description is in Spanish; the texts are in
+[`src/weather.cpp`](src/weather.cpp).
 
 The time comes from the internet (NTP). The timezone and the night hours are
 constants in [`src/day_clock.h`](src/day_clock.h); the default is mainland
@@ -100,6 +104,7 @@ authentication: anyone on the same WiFi network can change the mood.
 | `GET /` | Control page |
 | `GET /state` | `{"mood":"happy"}` |
 | `POST /mood` with form field `name` | Sets the mood; `400` if the name is unknown |
+| `POST /show` with form field `name` | Shows `clock` or `weather`; `400` for anything else |
 
 ```bash
 curl -X POST -d "name=love" http://deskbot.local/mood
@@ -110,11 +115,12 @@ curl -X POST -d "name=love" http://deskbot.local/mood
 | File | Role |
 |------|------|
 | `src/main.cpp` | Screen and WiFi start-up, frame loop |
+| `src/scenes.*` | Chooses what is on screen: eyes, clock or weather. `scenes::showClock()` and `scenes::showWeather()` show one on request |
 | `src/eyes.*` | Eye animation. `eyes::showMood()` is the entry point for anything that wants to trigger a mood |
 | `src/web_control.*` | HTTP server and control page |
 | `src/day_clock.*` | Internet time, day or night |
 | `src/weather.*` | Current weather download |
-| `src/info_screen.*` | Time and weather screen |
+| `src/info_screen.*` | Clock and weather screens, weather drawings |
 | `include/local_config.example.h` | Template for your own location |
 
 WiFi credentials are never in the code. They are typed on the setup page and

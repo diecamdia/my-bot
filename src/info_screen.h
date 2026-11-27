@@ -1,4 +1,4 @@
-// Static screen with the time and the current weather.
+// Static screens shown between eye animations: the clock and the weather.
 
 #pragma once
 
@@ -9,8 +9,13 @@
 
 namespace info_screen {
 
-// Draws the time in large digits and, when `report` is valid, the
-// temperature and a short weather description below it.
-void draw(Adafruit_SSD1306& display, const String& timeText, const weather::Report& report);
+// The time in large digits.
+void drawClock(Adafruit_SSD1306& display, const String& timeText);
+
+// A drawing of the sky, the temperature and a short description.
+void drawWeather(Adafruit_SSD1306& display, const weather::Report& report);
+
+// One short line of text in the middle of the screen.
+void drawMessage(Adafruit_SSD1306& display, const String& text);
 
 } // namespace info_screen

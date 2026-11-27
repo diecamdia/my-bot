@@ -5,6 +5,7 @@
 #include <ESP8266mDNS.h>
 
 #include "eyes.h"
+#include "scenes.h"
 
 namespace web_control {
 
@@ -25,8 +26,9 @@ const char PAGE[] PROGMEM = R"HTML(<!doctype html>
   body { margin: 0; padding: 24px; background: #111; color: #eee;
          font-family: system-ui, sans-serif; text-align: center; }
   h1 { font-size: 20px; font-weight: 500; }
+  h2 { font-size: 14px; font-weight: 500; color: #888; margin: 28px 0 0; }
   .moods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
-           max-width: 360px; margin: 24px auto; }
+           max-width: 360px; margin: 12px auto 24px; }
   button { padding: 22px 8px; font-size: 18px; color: #eee; background: #222;
            border: 1px solid #444; border-radius: 12px; }
   button.active { background: #eee; color: #111; }
@@ -35,7 +37,13 @@ const char PAGE[] PROGMEM = R"HTML(<!doctype html>
 </head>
 <body>
 <h1>Desk bot</h1>
+<h2>Mood</h2>
 <div class="moods" id="moods"></div>
+<h2>Show on screen</h2>
+<div class="moods">
+  <button onclick="showScreen('clock')">Time</button>
+  <button onclick="showScreen('weather')">Weather</button>
+</div>
 <p id="status">Connecting...</p>
 <script>
 const MOODS = ['neutral', 'happy', 'angry', 'sleepy', 'surprised', 'love'];
@@ -45,6 +53,14 @@ const status = document.getElementById('status');
 function show(mood) {
   for (const b of box.children) b.classList.toggle('active', b.dataset.mood === mood);
   status.textContent = 'Mood: ' + mood;
+}
+
+async function showScreen(name) {
+  try {
+    await fetch('/show', { method: 'POST', body: new URLSearchParams({ name }) });
+  } catch (e) {
+    status.textContent = 'Bot not reachable';
+  }
 }
 
 async function refresh() {
@@ -94,12 +110,26 @@ void handleSetMood() {
   sendState();
 }
 
+void handleShow() {
+  const String name = server.arg("name");
+  if (name == "clock") {
+    scenes::showClock();
+  } else if (name == "weather") {
+    scenes::showWeather();
+  } else {
+    server.send(400, F("application/json"), F("{\"error\":\"unknown screen\"}"));
+    return;
+  }
+  server.send(200, F("application/json"), F("{\"ok\":true}"));
+}
+
 } // namespace
 
 void begin() {
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html", PAGE); });
   server.on("/state", HTTP_GET, sendState);
   server.on("/mood", HTTP_POST, handleSetMood);
+  server.on("/show", HTTP_POST, handleShow);
   server.onNotFound([] { server.send(404, F("text/plain"), F("Not found")); });
   server.begin();
 
