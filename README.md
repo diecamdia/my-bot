@@ -167,6 +167,23 @@ with the path to your copy of the script:
 WiFi credentials are never in the code. They are typed on the setup page and
 stored on the chip.
 
+## Printed parts
+
+The body is modelled with [Blender](https://www.blender.org) Python scripts,
+so every dimension is a named number at the top of a file.
+
+| Part | Script | Status |
+|------|--------|--------|
+| Screen frame, fit test | [`enclosure/screen_frame_test.py`](enclosure/screen_frame_test.py) | Printed, the screen fits |
+
+```bash
+blender --background --factory-startup --python enclosure/screen_frame_test.py
+```
+
+The script writes the STL, a `.blend` file and preview images into
+`enclosure/out/`. Print the frame with its front face on the bed; it needs no
+supports.
+
 ## Roadmap
 
 - [ ] Touch sensor (TTP223) so it reacts to being petted

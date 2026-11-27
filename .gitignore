@@ -1,3 +1,4 @@
 .pio/
 .vscode/
 include/local_config.h
+*.blend1
