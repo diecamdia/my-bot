@@ -176,13 +176,22 @@ so every dimension is a named number at the top of a file.
 |------|--------|--------|
 | Screen carrier | [`enclosure/screen_frame_test.py`](enclosure/screen_frame_test.py) | Printed, the screen fits. Leaves room for the flex cable: squeezing it breaks the screen |
 
+| Head, body and base | [`enclosure/jawa_body.py`](enclosure/jawa_body.py) | Not printed yet. A fit test of the pocket in the head is printed: the carrier presses in |
+
 ```bash
 blender --background --factory-startup --python enclosure/screen_frame_test.py
+blender --background --factory-startup --python enclosure/jawa_body.py
 ```
 
-The script writes the STL, a `.blend` file and preview images into
-`enclosure/out/`. Print the frame with its front face on the bed; it needs no
-supports.
+Each script writes its STL and `.blend` files into `enclosure/out/`. Print the
+carrier with its front face on the bed; it needs no supports.
+
+The body starts from a solid figurine, `enclosure/reference/jawa.stl`, made
+with an AI modelling tool. It and the pieces built from it are not in this
+repository for now. The script hollows it, opens a window for the screen in the face, splits it
+into a head and a body and adds a round base for the battery, the charger and
+the switch. The sizes of those three parts are typical values, not measured
+yet.
 
 ## Roadmap
 

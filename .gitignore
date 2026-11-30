@@ -2,3 +2,7 @@
 .vscode/
 include/local_config.h
 *.blend1
+# The figurine the body is built from, and the pieces built from it; kept
+# out of the repository for now.
+enclosure/reference/
+enclosure/out/jawa_*
