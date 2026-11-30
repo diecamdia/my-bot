@@ -174,7 +174,7 @@ so every dimension is a named number at the top of a file.
 
 | Part | Script | Status |
 |------|--------|--------|
-| Screen frame, fit test | [`enclosure/screen_frame_test.py`](enclosure/screen_frame_test.py) | Printed, the screen fits |
+| Screen carrier | [`enclosure/screen_frame_test.py`](enclosure/screen_frame_test.py) | Printed, the screen fits. Leaves room for the flex cable: squeezing it breaks the screen |
 
 ```bash
 blender --background --factory-startup --python enclosure/screen_frame_test.py

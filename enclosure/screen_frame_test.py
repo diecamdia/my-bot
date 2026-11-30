@@ -1,7 +1,8 @@
-"""Fit-test frame for the 0.96" SSD1306 OLED module.
+"""Carrier frame for the 0.96" OLED module.
 
-A small plate with a window for the glass and a pocket for the board, to
-check tolerances on the printer before designing a whole body around it.
+A small plate with a window for the glass and a pocket for the board. It
+started as a fit test for the printer and is now the piece that presses
+into the head of the body (see jawa_body.py).
 
 Run with Blender (no window needed):
 
@@ -22,23 +23,40 @@ import bmesh
 import bpy
 
 # --- Measured on the module (mm) -------------------------------------------
-BOARD_W = 27.75
-BOARD_H = 27.90
-BOARD_THICKNESS = 1.6
-GLASS_W = 26.70
-GLASS_H = 19.30
+# Second module: SSD1315, yellow and blue, measured with a caliper. The
+# first one (SSD1306, board 27.75 x 27.90, glass 26.70 x 19.30) is in the
+# history of this file.
+BOARD_W = 26.10
+BOARD_H = 26.15
+GLASS_W = 24.70
+GLASS_H = 16.60
 GLASS_FROM_PIN_EDGE = 3.75  # board edge (pin side) to the glass edge
-GLASS_ABOVE_BOARD = 2.75    # how far the glass stands proud of the board
+TOTAL_THICKNESS = 2.70      # back of the board to the front of the glass
+FLEX_W = 12.0               # flex cable below the glass
 
 # --- Design choices (mm) ---------------------------------------------------
+# Outside of the frame. The pocket in the body was printed and checked
+# against this size, so it stays fixed whatever board goes inside; a
+# smaller board only makes the walls thicker.
+OUTER_W = 32.15
+OUTER_H = 32.30
 BOARD_CLEARANCE = 0.20  # gap on each side between board and pocket
 GLASS_CLEARANCE = 0.30  # gap on each side between glass and window
-WALL = 2.0              # wall around the pocket
+# Front plate. Thicker than the glass stands proud of the board (less than
+# TOTAL_THICKNESS), so the glass sits recessed in its window and the
+# recesses cut into the back of the plate keep a printable skin.
+FRONT_PLATE = 2.75
 POCKET_DEPTH = 4.0      # board thickness plus room to grip it
 # Recess for the header's solder joints, which stick out on the glass side.
 SOLDER_RELIEF_W = 14.0
 SOLDER_RELIEF_DEPTH = 1.5
 SOLDER_RELIEF_FROM_WINDOW = 0.8  # wall left between the window and the recess
+# Room for the flex cable, which leaves the glass at its lower edge, runs
+# down the front of the board and folds round its edge. Squeezing it
+# blanks the screen and can break it.
+FLEX_RELIEF_W = FLEX_W + 3.0  # 1.5 mm free on each side
+FLEX_RELIEF_DEPTH = 1.75  # into the back of the front plate, below the window
+FLEX_NOTCH_DEPTH = 1.2    # into the pocket wall, for the fold
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 NAME = "screen_frame_test"
@@ -67,14 +85,14 @@ def cut(target, cutter):
 
 
 def build():
-    plate = GLASS_ABOVE_BOARD  # front plate as thick as the glass is proud
+    plate = FRONT_PLATE
     depth = plate + POCKET_DEPTH
     margin = 1.0  # how far cutters overshoot the faces they go through
 
     pocket_x = BOARD_W / 2 + BOARD_CLEARANCE
     pocket_y = BOARD_H / 2 + BOARD_CLEARANCE
-    frame = box(NAME, -pocket_x - WALL, pocket_x + WALL,
-                -pocket_y - WALL, pocket_y + WALL, 0, depth)
+    frame = box(NAME, -OUTER_W / 2, OUTER_W / 2,
+                -OUTER_H / 2, OUTER_H / 2, 0, depth)
 
     # Pocket for the board, open at the back.
     cut(frame, box("pocket", -pocket_x, pocket_x, -pocket_y, pocket_y,
@@ -92,7 +110,34 @@ def build():
     cut(frame, box("solder_relief", -SOLDER_RELIEF_W / 2, SOLDER_RELIEF_W / 2,
                    window_top + SOLDER_RELIEF_FROM_WINDOW, pocket_y,
                    plate - SOLDER_RELIEF_DEPTH, plate + margin))
+
+    # Room for the flex cable: a recess in the back of the front plate from
+    # the window down, and a notch in the pocket wall for the fold. The
+    # front face and the outside of the frame stay closed.
+    flex_x = FLEX_RELIEF_W / 2
+    flex_floor = plate - FLEX_RELIEF_DEPTH
+    notch_bottom = -pocket_y - FLEX_NOTCH_DEPTH
+    cut(frame, box("flex_relief", -flex_x, flex_x,
+                   notch_bottom, glass_bottom - GLASS_CLEARANCE + 0.1,
+                   flex_floor, plate + margin))
+    cut(frame, box("flex_notch", -flex_x, flex_x,
+                   notch_bottom, -pocket_y + 0.1,
+                   flex_floor, depth + margin))
+    tidy(frame)
     return frame
+
+
+def tidy(obj):
+    """Triangulates and drops the zero-area faces the cuts leave behind.
+
+    Left in, they are lost when the STL is read back and open a few edges.
+    """
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    bmesh.ops.triangulate(mesh, faces=mesh.faces)
+    bmesh.ops.dissolve_degenerate(mesh, dist=1e-4, edges=mesh.edges)
+    mesh.to_mesh(obj.data)
+    mesh.free()
 
 
 def report(obj):
