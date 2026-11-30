@@ -1,5 +1,6 @@
 #include "scenes.h"
 
+#include "christmas.h"
 #include "day_clock.h"
 #include "eyes.h"
 #include "info_screen.h"
@@ -9,10 +10,11 @@ namespace scenes {
 
 namespace {
 
-enum class Scene { Eyes, ClosingEyes, Clock, Weather, Notice };
+enum class Scene { Eyes, ClosingEyes, Clock, Weather, Notice, Christmas };
 
-// What to show once the eyes have closed.
-enum class Plan { ClockThenWeather, ClockOnly, WeatherOnly, Notice };
+// What to show once the eyes have closed. Tour is the one the bot starts on
+// its own: clock, weather and, around Christmas, the tree.
+enum class Plan { Tour, ClockOnly, WeatherOnly, Notice, ChristmasOnly };
 
 const uint32_t FIRST_TOUR_AFTER_MS = 15000;
 const uint32_t EYES_CLOSE_MS = 300;
@@ -21,12 +23,13 @@ const uint32_t WEATHER_SHOWN_MS = 4500;
 const uint32_t MESSAGE_SHOWN_MS = 2000;
 const uint32_t NOTICE_SHOWN_MS = 6000;
 const uint32_t NOTICE_REACTION_MS = 6000;
+const uint32_t CHRISTMAS_SHOWN_MS = 6000;
 const uint32_t HEADER_REFRESH_MS = 1000;
 
 Adafruit_SSD1306* display = nullptr;
 bool online = false;
 Scene scene = Scene::Eyes;
-Plan plan = Plan::ClockThenWeather;
+Plan plan = Plan::Tour;
 bool planRequested = false; // set by showClock()/showWeather(), handled in update()
 uint32_t sceneEndsAt = 0;
 uint32_t nextTourAt = 0;
@@ -87,9 +90,17 @@ void enterNotice() {
   sceneEndsAt = millis() + NOTICE_SHOWN_MS;
 }
 
+void enterChristmas() {
+  christmas::start();
+  scene = Scene::Christmas;
+  sceneEndsAt = millis() + CHRISTMAS_SHOWN_MS;
+}
+
 void enterFirstScreen() {
   if (plan == Plan::Notice) {
     enterNotice();
+  } else if (plan == Plan::ChristmasOnly) {
+    enterChristmas();
   } else if (plan == Plan::WeatherOnly) {
     enterWeather();
   } else {
@@ -101,6 +112,15 @@ void backToEyes(uint32_t now) {
   eyes::setShut(false);
   scene = Scene::Eyes;
   nextTourAt = now + random(45000, 90000);
+}
+
+// Called after the last clock or weather screen of a plan.
+void finishInfoScreens(uint32_t now) {
+  if (plan == Plan::Tour && christmas::inSeason()) {
+    enterChristmas();
+  } else {
+    backToEyes(now);
+  }
 }
 
 void startPlan(Plan requested, uint32_t now) {
@@ -132,7 +152,7 @@ void update(uint32_t now) {
   switch (scene) {
     case Scene::Eyes:
       if (online && day_clock::isSynced() && now >= nextTourAt) {
-        startPlan(Plan::ClockThenWeather, now);
+        startPlan(Plan::Tour, now);
       }
       break;
 
@@ -142,15 +162,19 @@ void update(uint32_t now) {
 
     case Scene::Clock:
       if (now >= sceneEndsAt) {
-        if (plan == Plan::ClockThenWeather && weather::latest().valid) {
+        if (plan == Plan::Tour && weather::latest().valid) {
           enterWeather();
         } else {
-          backToEyes(now);
+          finishInfoScreens(now);
         }
       }
       break;
 
     case Scene::Weather:
+      if (now >= sceneEndsAt) finishInfoScreens(now);
+      break;
+
+    case Scene::Christmas:
       if (now >= sceneEndsAt) backToEyes(now);
       break;
 
@@ -167,6 +191,8 @@ void update(uint32_t now) {
   if (scene == Scene::Eyes || scene == Scene::ClosingEyes) {
     refreshHeader(now);
     eyes::update(now);
+  } else if (scene == Scene::Christmas) {
+    christmas::update(*display, now);
   }
 }
 
@@ -177,6 +203,11 @@ void showClock() {
 
 void showWeather() {
   plan = Plan::WeatherOnly;
+  planRequested = true;
+}
+
+void showChristmas() {
+  plan = Plan::ChristmasOnly;
   planRequested = true;
 }
 

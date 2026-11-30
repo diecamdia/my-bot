@@ -50,9 +50,10 @@ The pin labels are the same on both boards.
 |-----------|--------|
 | Moods | Neutral, happy, angry, sleepy, surprised, love |
 | Idle life | Blinks, double blinks, winks and glances around at random |
-| Phone control | Pick a mood (held for 20 seconds) or show the time or the weather right away |
+| Phone control | Pick a mood (held for 20 seconds) or show the time, the weather or the Christmas tree right away |
 | Day and night | From 23:00 to 07:00 it rests with sleepy eyes |
 | Time and weather | The time and a small drawing of the sky sit above the eyes. Every minute or so it closes its eyes and shows the clock, then a drawing of the sky with the temperature |
+| Christmas | From 8 December to 6 January a tree with twinkling baubles, a star and falling snow follows the clock and the weather |
 
 The weather drawing follows the sky: sun or moon, clouds, fog, rain, snow or
 storm. Its description is in Spanish; the texts are in
@@ -104,7 +105,7 @@ authentication: anyone on the same WiFi network can change the mood.
 | `GET /` | Control page |
 | `GET /state` | `{"mood":"happy"}` |
 | `POST /mood` with form field `name` | Sets the mood; `400` if the name is unknown |
-| `POST /show` with form field `name` | Shows `clock` or `weather`; `400` for anything else |
+| `POST /show` with form field `name` | Shows `clock`, `weather` or `christmas`; `400` for anything else |
 | `POST /notify` with form fields `text` and optional `kind` | Shows a notice for 6 seconds. `kind` is `done` (default, check mark, then happy eyes) or `attention` (exclamation mark, then surprised eyes) |
 
 Notices show up to 42 characters on two lines. The screen font is ASCII
@@ -156,12 +157,13 @@ with the path to your copy of the script:
 | File | Role |
 |------|------|
 | `src/main.cpp` | Screen and WiFi start-up, frame loop |
-| `src/scenes.*` | Chooses what is on screen: eyes, clock or weather. `scenes::showClock()` and `scenes::showWeather()` show one on request |
+| `src/scenes.*` | Chooses what is on screen: eyes, clock, weather or the Christmas tree. `scenes::showClock()`, `scenes::showWeather()` and `scenes::showChristmas()` show one on request |
 | `src/eyes.*` | Eye animation. `eyes::showMood()` is the entry point for anything that wants to trigger a mood |
 | `src/web_control.*` | HTTP server and control page |
 | `src/day_clock.*` | Internet time, day or night |
 | `src/weather.*` | Current weather download |
 | `src/info_screen.*` | Clock and weather screens, weather drawings, the header above the eyes |
+| `src/christmas.*` | Christmas tree animation and the dates it shows on |
 | `include/local_config.example.h` | Template for your own location |
 
 WiFi credentials are never in the code. They are typed on the setup page and

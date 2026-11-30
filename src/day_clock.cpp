@@ -34,6 +34,14 @@ String timeText() {
   return text;
 }
 
+bool today(int& month, int& day) {
+  struct tm t;
+  if (!localTime(t)) return false;
+  month = t.tm_mon + 1;
+  day = t.tm_mday;
+  return true;
+}
+
 bool isNight() {
   struct tm t;
   if (!localTime(t)) return false;

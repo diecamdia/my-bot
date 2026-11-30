@@ -3,7 +3,7 @@
 //   GET  /        control page
 //   GET  /state   {"mood":"happy"}
 //   POST /mood    form field `name` = neutral|happy|angry|sleepy|surprised|love
-//   POST /show    form field `name` = clock|weather
+//   POST /show    form field `name` = clock|weather|christmas
 //   POST /notify  form fields `text` and optional `kind` = done|attention
 
 #pragma once

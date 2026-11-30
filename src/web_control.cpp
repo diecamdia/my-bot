@@ -43,6 +43,7 @@ const char PAGE[] PROGMEM = R"HTML(<!doctype html>
 <div class="moods">
   <button onclick="showScreen('clock')">Time</button>
   <button onclick="showScreen('weather')">Weather</button>
+  <button onclick="showScreen('christmas')">Christmas</button>
 </div>
 <p id="status">Connecting...</p>
 <script>
@@ -116,6 +117,8 @@ void handleShow() {
     scenes::showClock();
   } else if (name == "weather") {
     scenes::showWeather();
+  } else if (name == "christmas") {
+    scenes::showChristmas();
   } else {
     server.send(400, F("application/json"), F("{\"error\":\"unknown screen\"}"));
     return;

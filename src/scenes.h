@@ -1,6 +1,6 @@
 // Decides what is on the screen: the eyes most of the time, with the time
 // and the sky above them, and the clock and weather screens now and then or
-// on request.
+// on request. Around Christmas a tree follows them.
 //
 // The eyes close before another screen takes over and open again afterwards.
 
@@ -21,8 +21,10 @@ void begin(Adafruit_SSD1306& display, bool online);
 void update(uint32_t now);
 
 // Show one screen right away, e.g. from the web page or a touch sensor.
+// The Christmas tree shows on request whatever the date.
 void showClock();
 void showWeather();
+void showChristmas();
 
 // Shows a notice for a few seconds, then the eyes react to it: happy after
 // Done, surprised after Attention. Characters the screen cannot draw are

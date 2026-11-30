@@ -22,6 +22,10 @@ bool isSynced();
 // Local time as "HH:MM", or "--:--" before the first sync.
 String timeText();
 
+// Today's month (1 to 12) and day of the month. Returns false, leaving
+// both untouched, while the time is unknown.
+bool today(int& month, int& day);
+
 // True between NIGHT_STARTS_HOUR and NIGHT_ENDS_HOUR. Always false while
 // the time is unknown, so an offline bot simply stays awake.
 bool isNight();
