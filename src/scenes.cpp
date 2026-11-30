@@ -21,6 +21,7 @@ const uint32_t WEATHER_SHOWN_MS = 4500;
 const uint32_t MESSAGE_SHOWN_MS = 2000;
 const uint32_t NOTICE_SHOWN_MS = 6000;
 const uint32_t NOTICE_REACTION_MS = 6000;
+const uint32_t HEADER_REFRESH_MS = 1000;
 
 Adafruit_SSD1306* display = nullptr;
 bool online = false;
@@ -29,6 +30,8 @@ Plan plan = Plan::ClockThenWeather;
 bool planRequested = false; // set by showClock()/showWeather(), handled in update()
 uint32_t sceneEndsAt = 0;
 uint32_t nextTourAt = 0;
+uint32_t nextHeaderAt = 0;
+String headerTime; // empty until the clock is set
 info_screen::NoticeKind noticeKind = info_screen::NoticeKind::Done;
 String noticeText;
 
@@ -44,6 +47,19 @@ void refreshWeatherIfNeeded() {
   } else {
     Serial.println(F("Weather download failed."));
   }
+}
+
+// The time and the sky sit above the eyes. Nothing is shown until the
+// clock is set, so an offline bot keeps those rows dark.
+void refreshHeader(uint32_t now) {
+  if (now < nextHeaderAt) return;
+  nextHeaderAt = now + HEADER_REFRESH_MS;
+  headerTime = day_clock::isSynced() ? day_clock::timeText() : String();
+}
+
+void paintHeader(Adafruit_SSD1306& target) {
+  if (headerTime.length() == 0) return;
+  info_screen::drawHeader(target, headerTime, weather::latest());
 }
 
 void enterClock() {
@@ -104,6 +120,7 @@ void begin(Adafruit_SSD1306& target, bool isOnline) {
   display = &target;
   online = isOnline;
   nextTourAt = millis() + FIRST_TOUR_AFTER_MS;
+  eyes::setHeader(paintHeader);
 }
 
 void update(uint32_t now) {
@@ -147,7 +164,10 @@ void update(uint32_t now) {
       break;
   }
 
-  if (scene == Scene::Eyes || scene == Scene::ClosingEyes) eyes::update(now);
+  if (scene == Scene::Eyes || scene == Scene::ClosingEyes) {
+    refreshHeader(now);
+    eyes::update(now);
+  }
 }
 
 void showClock() {

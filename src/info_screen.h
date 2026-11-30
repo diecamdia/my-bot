@@ -1,4 +1,5 @@
 // Static screens shown between eye animations: the clock and the weather.
+// Also the header drawn above the eyes while they are on screen.
 
 #pragma once
 
@@ -30,5 +31,11 @@ void drawNotice(Adafruit_SSD1306& display, NoticeKind kind, const String& text);
 
 // One short line of text in the middle of the screen.
 void drawMessage(Adafruit_SSD1306& display, const String& text);
+
+// The time and, once there is a weather report, a small drawing of the sky,
+// in the top 16 rows. Unlike the screens above it only draws into the frame:
+// clearing it and sending it to the display is up to the caller.
+void drawHeader(Adafruit_SSD1306& display, const String& timeText,
+                const weather::Report& report);
 
 } // namespace info_screen

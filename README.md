@@ -52,7 +52,7 @@ The pin labels are the same on both boards.
 | Idle life | Blinks, double blinks, winks and glances around at random |
 | Phone control | Pick a mood (held for 20 seconds) or show the time or the weather right away |
 | Day and night | From 23:00 to 07:00 it rests with sleepy eyes |
-| Time and weather | Every minute or so it closes its eyes and shows the clock, then a drawing of the sky with the temperature |
+| Time and weather | The time and a small drawing of the sky sit above the eyes. Every minute or so it closes its eyes and shows the clock, then a drawing of the sky with the temperature |
 
 The weather drawing follows the sky: sun or moon, clouds, fog, rain, snow or
 storm. Its description is in Spanish; the texts are in
@@ -161,7 +161,7 @@ with the path to your copy of the script:
 | `src/web_control.*` | HTTP server and control page |
 | `src/day_clock.*` | Internet time, day or night |
 | `src/weather.*` | Current weather download |
-| `src/info_screen.*` | Clock and weather screens, weather drawings |
+| `src/info_screen.*` | Clock and weather screens, weather drawings, the header above the eyes |
 | `include/local_config.example.h` | Template for your own location |
 
 WiFi credentials are never in the code. They are typed on the setup page and

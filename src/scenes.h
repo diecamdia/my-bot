@@ -1,5 +1,6 @@
-// Decides what is on the screen: the eyes most of the time, and the clock
-// and weather screens now and then or on request.
+// Decides what is on the screen: the eyes most of the time, with the time
+// and the sky above them, and the clock and weather screens now and then or
+// on request.
 //
 // The eyes close before another screen takes over and open again afterwards.
 

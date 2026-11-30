@@ -58,6 +58,7 @@ struct Eased {
 };
 
 Adafruit_SSD1306* display = nullptr;
+HeaderPainter headerPainter = nullptr;
 
 Eased lookX{0, 0, 0.25f};
 Eased lookY{0, 0, 0.25f};
@@ -150,6 +151,7 @@ void render(uint32_t now) {
                            EYES_TOP + reach, SCREEN_H - reach);
 
   display->clearDisplay();
+  if (headerPainter != nullptr) headerPainter(*display);
   for (int i = 0; i < 2; i++) {
     const int side = (i == 0) ? -1 : 1;
     drawEye(cx + side * offset, cy, w, height[i], i == 0, now);
@@ -229,6 +231,8 @@ void showMood(Mood requested, uint32_t now, uint32_t holdMs) {
 void setRestingMood(Mood m) { restingMood = m; }
 
 void setShut(bool shut) { forcedShut = shut; }
+
+void setHeader(HeaderPainter painter) { headerPainter = painter; }
 
 Mood currentMood() { return pendingMood; }
 
