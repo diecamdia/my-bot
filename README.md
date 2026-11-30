@@ -29,7 +29,7 @@ No WiFi? After 3 minutes the bot gives up waiting and runs the eyes offline.
 | Part | Notes |
 |------|-------|
 | ESP8266 board | NodeMCU v2 (ESP-12F) or Wemos D1 mini |
-| OLED screen | 0.96" SSD1306, 128x64, I2C |
+| OLED screen | 0.96" SSD1306 or SSD1315, 128x64, I2C. On the yellow and blue kind the eyes stay in the blue part |
 | 4 jumper wires | Female to female |
 | Micro-USB cable | Must carry data, not only power |
 

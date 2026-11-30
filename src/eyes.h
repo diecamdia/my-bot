@@ -1,4 +1,7 @@
-// Animated eyes for a 128x64 SSD1306 display.
+// Animated eyes for a 128x64 SSD1306 or SSD1315 display.
+//
+// They are drawn below the top 16 rows, which are a different colour on
+// the yellow and blue panels.
 //
 // The eyes run on their own (blinking, glancing around, changing mood).
 // Anything else in the firmware - a web page today, a touch sensor

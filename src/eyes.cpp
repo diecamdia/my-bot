@@ -7,15 +7,22 @@ namespace {
 const int SCREEN_W = 128;
 const int SCREEN_H = 64;
 
+// The panel has two colours: the top rows are yellow and the rest blue,
+// with a thin dark line between them. The eyes stay in the blue part so
+// they are never split in two colours.
+const int EYES_TOP = 16;
+const int EYES_CENTRE_Y = (EYES_TOP + SCREEN_H) / 2;
+
 // Eye geometry, in pixels.
-const int EYE_W = 36;
-const int EYE_H = 40;
+const int EYE_W = 32;
+const int EYE_H = 36;
 const int EYE_GAP = 16;
-const int EYE_CORNER = 10;
+const int EYE_CORNER = 9;
 const int BLINK_H = 3;
 const int CLOSED_H = BLINK_H + 4; // at or below this the eye reads as shut
+const int HEART_R = 8;
 const int MAX_LOOK_X = 14;
-const int MAX_LOOK_Y = 8;
+const int MAX_LOOK_Y = 6;
 const float PARALLAX = 0.12f; // the eye on the side being looked at grows
 
 const uint32_t BLINK_MS = 180;
@@ -36,7 +43,7 @@ MoodStyle styleFor(Mood m) {
   switch (m) {
     case Mood::Happy:     return {EYE_W, EYE_H - 6, EYE_CORNER};
     case Mood::Sleepy:    return {EYE_W, EYE_H / 3, EYE_CORNER};
-    case Mood::Surprised: return {30, 42, 15};
+    case Mood::Surprised: return {27, 38, 13};
     default:              return {EYE_W, EYE_H, EYE_CORNER};
   }
 }
@@ -86,11 +93,21 @@ void drawHeart(int cx, int cy, int r) {
                         cx, cy + 2 * r, SSD1306_WHITE);
 }
 
+int heartRadius(uint32_t now) {
+  return HEART_R + lround(1.5f * sinf(now / 150.0f)); // heartbeat
+}
+
+// Rows an eye of height `h` covers on screen, centred on its middle row.
+int rowsCovered(int h, uint32_t now) {
+  const bool heart = mood == Mood::Love && h > CLOSED_H;
+  return heart ? 4 * heartRadius(now) + 1 : h;
+}
+
 void drawEye(int cx, int cy, int w, int h, bool isLeft, uint32_t now) {
   const bool shut = h <= CLOSED_H;
 
   if (mood == Mood::Love && !shut) {
-    drawHeart(cx, cy, 9 + lround(1.5f * sinf(now / 150.0f))); // heartbeat
+    drawHeart(cx, cy, heartRadius(now));
     return;
   }
 
@@ -116,16 +133,26 @@ void drawEye(int cx, int cy, int w, int h, bool isLeft, uint32_t now) {
 
 void render(uint32_t now) {
   const int cx = SCREEN_W / 2 + lround(lookX.value);
-  const int cy = SCREEN_H / 2 + lround(lookY.value);
   const int w = lround(eyeWidth.value);
   const int offset = (EYE_GAP + EYE_W) / 2;
   const float lean = lookX.value / MAX_LOOK_X * PARALLAX;
 
+  int height[2];
+  int tallest = 0;
+  for (int i = 0; i < 2; i++) {
+    const int side = (i == 0) ? -1 : 1;
+    height[i] = max(BLINK_H, (int)lround(eyeHeight[i].value * (1 + side * lean)));
+    tallest = max(tallest, rowsCovered(height[i], now));
+  }
+  // Looking up or down stops where the tallest eye would leave the blue part.
+  const int reach = (tallest + 1) / 2;
+  const int cy = constrain(EYES_CENTRE_Y + (int)lround(lookY.value),
+                           EYES_TOP + reach, SCREEN_H - reach);
+
   display->clearDisplay();
   for (int i = 0; i < 2; i++) {
     const int side = (i == 0) ? -1 : 1;
-    const int h = max(BLINK_H, (int)lround(eyeHeight[i].value * (1 + side * lean)));
-    drawEye(cx + side * offset, cy, w, h, i == 0, now);
+    drawEye(cx + side * offset, cy, w, height[i], i == 0, now);
   }
   display->display();
 }
